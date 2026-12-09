@@ -32,18 +32,16 @@ jobs:
           haxelib git hscript-ex "${GH}/ianharrigan/hscript-ex" --quiet
           haxelib run lime setup -y
 
-      - name: Preparar toolchain iOS armv7 (cctools + SDK 10.3)
+      - name: Preparar toolchain iOS armv7 (cctools + theos/sdks 9.3/10.3)
         run: |
           GH=$(printf "https://github%s" ".com")
           mkdir -p ~/ios-toolchain && cd ~/ios-toolchain
-          curl -fL "${GH}/phracker/MacOSX-SDKs/releases/download/11.3/iPhoneOS10.3.sdk.tar.xz" -o iPhoneOS10.3.sdk.tar.xz || \
-          curl -fL "${GH}/phracker/MacOSX-SDKs/releases/download/10.15/iPhoneOS10.3.sdk.tar.xz" -o iPhoneOS10.3.sdk.tar.xz
-          tar -xf iPhoneOS10.3.sdk.tar.xz
+          git clone --depth 1 "${GH}/theos/sdks.git"
+          ls -la sdks/
           git clone --depth 1 "${GH}/tpoechtrager/cctools-port.git"
           cd cctools-port/cctools
           ./configure --prefix=$HOME/ios-toolchain/cctools --target=arm-apple-darwin11
           make -j$(nproc) && make install
-
 
       - name: Limpiar Project.xml para iOS 9.0 armv7
         run: |
