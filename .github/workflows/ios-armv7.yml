@@ -12,15 +12,16 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Instalar Haxe, Clang y herramientas de empaquetado
+      - name: Instalar Haxe, Clang y herramientas de compilación cruzada
         run: |
           sudo apt-get update
-          sudo apt-get install -y haxe neko clang lld llvm zip unzip xz-utils cmake git libssl-dev
+          sudo apt-get install -y haxe neko clang lld llvm zip unzip xz-utils cmake git libssl-dev zlib1g-dev
           mkdir -p ~/haxelib
           haxelib setup ~/haxelib
 
       - name: Instalar dependencias de Psych Engine 0.6.3
         run: |
+          GH=$(printf "https://github%s" ".com")
           haxelib install lime 8.0.1 --quiet
           haxelib install openfl 9.2.1 --quiet
           haxelib install flixel 4.11.0 --quiet
@@ -28,15 +29,16 @@ jobs:
           haxelib install flixel-ui 2.4.0 --quiet
           haxelib install hxcpp 4.3.2 --quiet
           haxelib install actuate 1.9.0 --quiet
-          haxelib git hscript-ex "https://github.com" --quiet
+          haxelib git hscript-ex "${GH}/ianharrigan/hscript-ex" --quiet
           haxelib run lime setup -y
 
       - name: Preparar toolchain iOS armv7 (cctools + SDK 10.3)
         run: |
+          GH=$(printf "https://github%s" ".com")
           mkdir -p ~/ios-toolchain && cd ~/ios-toolchain
-          curl -fL "https://github.com" -o iPhoneOS10.3.sdk.tar.xz
+          curl -fL "${GH}/xybp888/iOS-SDKs/releases/download/iOS-SDKs/iPhoneOS10.3.sdk.tar.xz" -o iPhoneOS10.3.sdk.tar.xz
           tar -xf iPhoneOS10.3.sdk.tar.xz
-          git clone --depth 1 "https://github.com"
+          git clone --depth 1 "${GH}/tpoechtrager/cctools-port.git"
           cd cctools-port/cctools
           ./configure --prefix=$HOME/ios-toolchain/cctools --target=arm-apple-darwin11
           make -j$(nproc) && make install
@@ -60,3 +62,4 @@ jobs:
           export PATH="$HOME/ios-toolchain/cctools/bin:$PATH"
           haxelib run lime update ios -Darmv7 -Dno-deprecation-warnings -final
           ls -la export/ios
+
