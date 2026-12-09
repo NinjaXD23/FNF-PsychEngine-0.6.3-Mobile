@@ -39,7 +39,6 @@ jobs:
           mkdir -p ~/theos/sdks
           git clone --depth 1 "${GH}/theos/sdks.git" ~/theos/sdks-repo
           cp -r ~/theos/sdks-repo/iPhoneOS9.3.sdk ~/theos/sdks/
-          ls -la ~/theos/sdks/iPhoneOS9.3.sdk
 
       - name: Limpiar Project.xml para iOS 9.0 armv7
         run: |
@@ -55,7 +54,51 @@ jobs:
             sed -i 's|<app |<ios deployment="9.0" binaries="armv7" />\n  <app |' Project.xml
           fi
 
-      - name: Generar proyecto C++ de Haxe para iOS armv7
+      - name: Generar y compilar C++ de Haxe para iOS armv7
         run: |
           haxelib run lime update ios -Darmv7 -Dno-deprecation-warnings -final
-          ls -la export/ios
+          find export -maxdepth 4 2>/dev/null
+          IOS_DIR=$(find export -type d -name "ios" | head -n 1)
+          echo "Carpeta iOS generada: $IOS_DIR"
+          ls -la "$IOS_DIR"
+
+          # Configura compilación cruzada de hxcpp hacia armv7-apple-ios9.0 usando iPhoneOS9.3.sdk
+          SDK="$HOME/theos/sdks/iPhoneOS9.3.sdk"
+          HXCPP_DIR=$(haxelib libpath hxcpp)
+          cat << EOF > ~/.hxcpp_config.xml
+          <xml>
+            <section id="vars">
+              <set name="IPHONE_VER" value="9.3" />
+              <set name="HXCPP_ARMV7" value="1" />
+              <set name="CXX" value="clang++ -target armv7-apple-ios9.0 -isysroot $SDK -stdlib=libc++ -miphoneos-version-min=9.0" />
+              <set name="CC" value="clang -target armv7-apple-ios9.0 -isysroot $SDK -miphoneos-version-min=9.0" />
+              <set name="LINK" value="clang++ -target armv7-apple-ios9.0 -fuse-ld=lld -isysroot $SDK -stdlib=libc++ -miphoneos-version-min=9.0" />
+            </section>
+          </xml>
+          EOF
+
+          # Compila el binario nativo armv7 con hxcpp
+          HXML_FILE=$(find "$IOS_DIR" -name "build.hxml" | head -n 1)
+          echo "Compilando HXML: $HXML_FILE"
+          haxe "$HXML_FILE" -D iphoneos -D armv7 -D HXCPP_ARMV7 -D final
+
+      - name: Empaquetar .ipa sin firma para iPad 2 (iOS 9.3.5)
+        run: |
+          IOS_DIR=$(find export -type d -name "ios" | head -n 1)
+          mkdir -p Payload/PsychEngine.app
+          BIN_FILE=$(find "$IOS_DIR" -type f -executable ! -name "*.sh" ! -name "*.py" | head -n 1)
+          echo "Binario encontrado: $BIN_FILE"
+          cp "$BIN_FILE" Payload/PsychEngine.app/PsychEngine
+          chmod +x Payload/PsychEngine.app/PsychEngine
+          # Copia assets y Info.plist generados por Lime
+          ASSETS_DIR=$(find "$IOS_DIR" -type d -name "assets" | head -n 1)
+          [ -n "$ASSETS_DIR" ] && cp -r "$ASSETS_DIR" Payload/PsychEngine.app/
+          PLIST_FILE=$(find "$IOS_DIR" -name "*Info.plist" | head -n 1)
+          [ -n "$PLIST_FILE" ] && cp "$PLIST_FILE" Payload/PsychEngine.app/Info.plist
+          zip -qr "PsychEngine063_iOS9_armv7.ipa" Payload
+
+      - name: Subir artifact .ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: PsychEngine063-iOS9-armv7
+          path: PsychEngine063_iOS9_armv7.ipa
