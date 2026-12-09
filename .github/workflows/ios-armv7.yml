@@ -36,12 +36,14 @@ jobs:
         run: |
           GH=$(printf "https://github%s" ".com")
           mkdir -p ~/ios-toolchain && cd ~/ios-toolchain
-          curl -fL "${GH}/xybp888/iOS-SDKs/releases/download/iOS-SDKs/iPhoneOS10.3.sdk.tar.xz" -o iPhoneOS10.3.sdk.tar.xz
+          curl -fL "${GH}/phracker/MacOSX-SDKs/releases/download/11.3/iPhoneOS10.3.sdk.tar.xz" -o iPhoneOS10.3.sdk.tar.xz || \
+          curl -fL "${GH}/phracker/MacOSX-SDKs/releases/download/10.15/iPhoneOS10.3.sdk.tar.xz" -o iPhoneOS10.3.sdk.tar.xz
           tar -xf iPhoneOS10.3.sdk.tar.xz
           git clone --depth 1 "${GH}/tpoechtrager/cctools-port.git"
           cd cctools-port/cctools
           ./configure --prefix=$HOME/ios-toolchain/cctools --target=arm-apple-darwin11
           make -j$(nproc) && make install
+
 
       - name: Limpiar Project.xml para iOS 9.0 armv7
         run: |
