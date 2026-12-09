@@ -1,0 +1,85 @@
+name: Build Psych Engine 0.6.3 iOS 9.3.5 (armv7)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios-32bit:
+    runs-on: macos-13
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Instalar Haxe y Neko
+        run: |
+          brew install haxe neko
+          mkdir -p ~/haxelib
+          haxelib setup ~/haxelib
+
+      - name: Instalar dependencias de Psych Engine 0.6.3
+        run: |
+          haxelib install lime 8.0.1 --quiet
+          haxelib install openfl 9.2.1 --quiet
+          haxelib install flixel 4.11.0 --quiet
+          haxelib install flixel-addons 2.11.0 --quiet
+          haxelib install flixel-ui 2.4.0 --quiet
+          haxelib install hxcpp 4.3.2 --quiet
+          haxelib install actuate 1.9.0 --quiet
+          haxelib git hscript-ex https://github.com --quiet
+          haxelib run lime setup -y
+
+      - name: Descargar SDK iOS 10.3 (soporte armv7 32-bit)
+        run: |
+          mkdir -p ~/ios-sdk
+          curl -L "https://github.com" -o ~/ios-sdk/iPhoneOS10.3.sdk.tar.xz
+          tar -xf ~/ios-sdk/iPhoneOS10.3.sdk.tar.xz -C ~/ios-sdk/
+
+      - name: Adaptar Project.xml para iOS 9.0 armv7
+        run: |
+          sed -i '' '/VIDEOS_ALLOWED/d' Project.xml
+          sed -i '' '/LUA_ALLOWED/d' Project.xml
+          sed -i '' '/hxCodec/d' Project.xml
+          sed -i '' '/linc_luajit/d' Project.xml
+          sed -i '' '/discord_rpc/d' Project.xml
+          sed -i '' '/extension-androidtools/d' Project.xml
+          if grep -q "<ios" Project.xml; then
+            sed -i '' 's/deployment="[^"]*"/deployment="9.0"/g' Project.xml
+          else
+            sed -i '' 's|<app |<ios deployment="9.0" binaries="armv7" />\n  <app |' Project.xml
+          fi
+
+      - name: Compilar proyecto C++ y Xcode para armv7
+        run: |
+          haxelib run lime update ios -Darmv7 -Dno-deprecation-warnings -final
+          cd export/ios
+          SDK_PATH="$HOME/ios-sdk/iPhoneOS10.3.sdk"
+          APP_PROJ=$(ls -d *.xcodeproj | head -n 1)
+          SCHEME="${APP_PROJ%.xcodeproj}"
+          xcodebuild -project "$APP_PROJ" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk "$SDK_PATH" \
+            ARCHS=armv7 \
+            VALID_ARCHS=armv7 \
+            IPHONEOS_DEPLOYMENT_TARGET=9.0 \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            BUILD_DIR="$PWD/build" \
+            clean build
+
+      - name: Empaquetar .ipa sin firma
+        run: |
+          mkdir -p Payload
+          APP_PATH=$(find export/ios/build/Release-iphoneos -name "*.app" | head -n 1)
+          cp -r "$APP_PATH" Payload/
+          zip -qr "PsychEngine063_iOS9_armv7.ipa" Payload
+
+      - name: Subir artifact .ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: PsychEngine063-iOS9-armv7
+          path: PsychEngine063_iOS9_armv7.ipa
