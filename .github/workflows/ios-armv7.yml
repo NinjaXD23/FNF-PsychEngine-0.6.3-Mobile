@@ -32,15 +32,14 @@ jobs:
           haxelib git hscript-ex "${GH}/ianharrigan/hscript-ex" --quiet
           haxelib run lime setup -y
 
-      - name: Descargar toolchain precompilado de Theos para Linux + SDK iOS
+      - name: Descargar toolchain precompilado de Theos + iPhoneOS9.3.sdk
         run: |
           GH=$(printf "https://github%s" ".com")
+          API_GH=$(printf "https://api.github%s" ".com")
           mkdir -p ~/theos/toolchain/linux/iphone ~/theos/sdks
           git clone --depth 1 "${GH}/theos/sdks.git" ~/theos/sdks-repo
-          cp -r ~/theos/sdks-repo/iPhoneOS*.sdk ~/theos/sdks/
-          ls -la ~/theos/sdks/
-          # Descarga el toolchain oficial precompilado de Theos para Linux x86_64
-          TC_URL=$(curl -s "https://github.com" | grep -oE '"browser_download_url":\s*"[^"]+x86_64[^"]*\.tar\.xz"' | head -n 1 | cut -d'"' -f4)
+          cp -r ~/theos/sdks-repo/iPhoneOS9.3.sdk ~/theos/sdks/
+          TC_URL=$(curl -s "${API_GH}/repos/theos/toolchain-linux/releases/latest" | grep -oE '"browser_download_url":\s*"[^"]+\.tar\.xz"' | head -n 1 | cut -d'"' -f4)
           echo "Descargando toolchain: $TC_URL"
           curl -fL "$TC_URL" -o ~/theos/toolchain.tar.xz
           tar -xf ~/theos/toolchain.tar.xz -C ~/theos/toolchain/linux/iphone --strip-components=1
@@ -65,4 +64,3 @@ jobs:
           export PATH="$HOME/theos/toolchain/linux/iphone/bin:$PATH"
           haxelib run lime update ios -Darmv7 -Dno-deprecation-warnings -final
           ls -la export/ios
-
