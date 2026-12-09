@@ -15,7 +15,7 @@ jobs:
       - name: Instalar Haxe, Clang y dependencias de compilación cruzada
         run: |
           sudo apt-get update
-          sudo apt-get install -y haxe neko clang lld llvm zip unzip xz-utils cmake git libssl-dev zlib1g-dev libblocksruntime-dev libdispatch-dev uuid-dev autoconf automake libtool pkg-config
+          sudo apt-get install -y haxe neko clang lld llvm zip unzip xz-utils cmake git libssl-dev zlib1g-dev libblocksruntime-dev uuid-dev autoconf automake libtool pkg-config
           mkdir -p ~/haxelib
           haxelib setup ~/haxelib
 
