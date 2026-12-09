@@ -57,14 +57,9 @@ jobs:
       - name: Generar y compilar C++ de Haxe para iOS armv7
         run: |
           haxelib run lime update ios -Darmv7 -Dno-deprecation-warnings -final
-          find export -maxdepth 4 2>/dev/null
-          IOS_DIR=$(find export -type d -name "ios" | head -n 1)
-          echo "Carpeta iOS generada: $IOS_DIR"
-          ls -la "$IOS_DIR"
+          find export -maxdepth 5 2>/dev/null
 
-          # Configura compilación cruzada de hxcpp hacia armv7-apple-ios9.0 usando iPhoneOS9.3.sdk
           SDK="$HOME/theos/sdks/iPhoneOS9.3.sdk"
-          HXCPP_DIR=$(haxelib libpath hxcpp)
           cat << EOF > ~/.hxcpp_config.xml
           <xml>
             <section id="vars">
@@ -77,8 +72,7 @@ jobs:
           </xml>
           EOF
 
-          # Compila el binario nativo armv7 con hxcpp
-          HXML_FILE=$(find "$IOS_DIR" -name "build.hxml" | head -n 1)
+          HXML_FILE=$(find export -name "*.hxml" | head -n 1)
           echo "Compilando HXML: $HXML_FILE"
           haxe "$HXML_FILE" -D iphoneos -D armv7 -D HXCPP_ARMV7 -D final
 
@@ -90,7 +84,6 @@ jobs:
           echo "Binario encontrado: $BIN_FILE"
           cp "$BIN_FILE" Payload/PsychEngine.app/PsychEngine
           chmod +x Payload/PsychEngine.app/PsychEngine
-          # Copia assets y Info.plist generados por Lime
           ASSETS_DIR=$(find "$IOS_DIR" -type d -name "assets" | head -n 1)
           [ -n "$ASSETS_DIR" ] && cp -r "$ASSETS_DIR" Payload/PsychEngine.app/
           PLIST_FILE=$(find "$IOS_DIR" -name "*Info.plist" | head -n 1)
