@@ -1,4 +1,4 @@
-name: Build Psych Engine 0.6.3 iOS 9.3.5 (Ubuntu Cross-Compile armv7)
+name: Build Psych Engine 0.6.3 iOS 9.3.5 (Ubuntu Prebuilt Toolchain)
 
 on:
   workflow_dispatch:
@@ -12,10 +12,10 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Instalar Haxe, Clang y dependencias de compilación cruzada
+      - name: Instalar Haxe, Clang y herramientas base
         run: |
           sudo apt-get update
-          sudo apt-get install -y haxe neko clang lld llvm zip unzip xz-utils cmake git libssl-dev zlib1g-dev libblocksruntime-dev uuid-dev autoconf automake libtool pkg-config
+          sudo apt-get install -y haxe neko clang lld llvm zip unzip xz-utils git
           mkdir -p ~/haxelib
           haxelib setup ~/haxelib
 
@@ -32,16 +32,19 @@ jobs:
           haxelib git hscript-ex "${GH}/ianharrigan/hscript-ex" --quiet
           haxelib run lime setup -y
 
-      - name: Preparar toolchain iOS armv7 (cctools + theos/sdks)
+      - name: Descargar toolchain precompilado de Theos para Linux + SDK iOS
         run: |
           GH=$(printf "https://github%s" ".com")
-          mkdir -p ~/ios-toolchain && cd ~/ios-toolchain
-          git clone --depth 1 "${GH}/theos/sdks.git"
-          ls -la sdks/
-          git clone --depth 1 "${GH}/tpoechtrager/cctools-port.git"
-          cd cctools-port/cctools
-          ./configure --prefix=$HOME/ios-toolchain/cctools --target=arm-apple-darwin11
-          make -j$(nproc) && make install
+          mkdir -p ~/theos/toolchain/linux/iphone ~/theos/sdks
+          git clone --depth 1 "${GH}/theos/sdks.git" ~/theos/sdks-repo
+          cp -r ~/theos/sdks-repo/iPhoneOS*.sdk ~/theos/sdks/
+          ls -la ~/theos/sdks/
+          # Descarga el toolchain oficial precompilado de Theos para Linux x86_64
+          TC_URL=$(curl -s "https://github.com" | grep -oE '"browser_download_url":\s*"[^"]+x86_64[^"]*\.tar\.xz"' | head -n 1 | cut -d'"' -f4)
+          echo "Descargando toolchain: $TC_URL"
+          curl -fL "$TC_URL" -o ~/theos/toolchain.tar.xz
+          tar -xf ~/theos/toolchain.tar.xz -C ~/theos/toolchain/linux/iphone --strip-components=1
+          ls -la ~/theos/toolchain/linux/iphone/bin/
 
       - name: Limpiar Project.xml para iOS 9.0 armv7
         run: |
@@ -59,6 +62,7 @@ jobs:
 
       - name: Generar proyecto C++ de Haxe para iOS armv7
         run: |
-          export PATH="$HOME/ios-toolchain/cctools/bin:$PATH"
+          export PATH="$HOME/theos/toolchain/linux/iphone/bin:$PATH"
           haxelib run lime update ios -Darmv7 -Dno-deprecation-warnings -final
           ls -la export/ios
+
