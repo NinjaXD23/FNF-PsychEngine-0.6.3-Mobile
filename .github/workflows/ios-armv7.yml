@@ -29,6 +29,7 @@ jobs:
           haxelib install flixel-ui 2.4.0 --quiet
           haxelib install hxcpp 4.3.2 --quiet
           haxelib install actuate 1.9.0 --quiet
+          haxelib install hscript 2.5.0 --quiet
           haxelib git hscript-ex "${GH}/ianharrigan/hscript-ex" --quiet
           haxelib run lime setup -y
 
