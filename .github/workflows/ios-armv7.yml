@@ -1,4 +1,4 @@
-name: Build Psych Engine 0.6.3 iOS 9.3.5 (Ubuntu Prebuilt Toolchain)
+name: Build Psych Engine 0.6.3 iOS 9.3.5 (LLVM/Clang armv7)
 
 on:
   workflow_dispatch:
@@ -12,10 +12,10 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Instalar Haxe, Clang y herramientas base
+      - name: Instalar Haxe, Clang y LLD
         run: |
           sudo apt-get update
-          sudo apt-get install -y haxe neko clang lld llvm zip unzip xz-utils git jq
+          sudo apt-get install -y haxe neko clang lld llvm zip unzip xz-utils git
           mkdir -p ~/haxelib
           haxelib setup ~/haxelib
 
@@ -32,18 +32,13 @@ jobs:
           haxelib git hscript-ex "${GH}/ianharrigan/hscript-ex" --quiet
           haxelib run lime setup -y
 
-      - name: Descargar toolchain precompilado de Theos + iPhoneOS9.3.sdk
+      - name: Descargar SDK iOS 9.3 oficial (soporte armv7)
         run: |
           GH=$(printf "https://github%s" ".com")
-          API_GH=$(printf "https://api.github%s" ".com")
-          mkdir -p ~/theos/toolchain/linux/iphone ~/theos/sdks
+          mkdir -p ~/theos/sdks
           git clone --depth 1 "${GH}/theos/sdks.git" ~/theos/sdks-repo
           cp -r ~/theos/sdks-repo/iPhoneOS9.3.sdk ~/theos/sdks/
-          TC_URL=$(curl -sL "${API_GH}/repos/theos/toolchain-linux/releases/latest" | jq -r '.assets[] | select(.name | test("linux|x86_64|iphone")) | .browser_download_url' | head -n 1)
-          echo "Descargando toolchain: $TC_URL"
-          curl -fL "$TC_URL" -o ~/theos/toolchain.pkg
-          tar -xf ~/theos/toolchain.pkg -C ~/theos/toolchain/linux/iphone --strip-components=1
-          ls -la ~/theos/toolchain/linux/iphone/bin/
+          ls -la ~/theos/sdks/iPhoneOS9.3.sdk
 
       - name: Limpiar Project.xml para iOS 9.0 armv7
         run: |
@@ -61,7 +56,5 @@ jobs:
 
       - name: Generar proyecto C++ de Haxe para iOS armv7
         run: |
-          export PATH="$HOME/theos/toolchain/linux/iphone/bin:$PATH"
           haxelib run lime update ios -Darmv7 -Dno-deprecation-warnings -final
           ls -la export/ios
-
