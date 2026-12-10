@@ -62,7 +62,7 @@ jobs:
 
       - name: Generar y compilar C++ de Haxe para iOS armv7
         run: |
-          haxelib run lime update ios -Dcpp -Darmv7 -Dno-deprecation-warnings -final
+          haxelib run lime update ios -Darmv7 -Dno-deprecation-warnings -final
           SDK="$HOME/theos/sdks/iPhoneOS9.3.sdk"
           cat << EOF > ~/.hxcpp_config.xml
           <xml>
