@@ -5,7 +5,7 @@ on:
 
 jobs:
   iOS-armv7:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -20,7 +20,7 @@ jobs:
       - name: Instalar Clang, herramientas y dependencias de cctools (ld64 armv7)
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang llvm zip unzip xz-utils git make autoconf automake libtool pkg-config libssl-dev zlib1g-dev libblocksruntime-dev uuid-dev
+          sudo apt-get install -y clang llvm zip unzip xz-utils git make autoconf automake libtool pkg-config libssl-dev zlib1g-dev libblocksruntime-dev libdispatch-dev uuid-dev
           sed -i 's/#error/\/\/#error/g' /opt/hostedtoolcache/haxe/4.2.4/x64/std/sys/thread/*.hx
           haxelib setup ~/haxelib
 
