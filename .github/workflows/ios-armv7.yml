@@ -90,23 +90,21 @@ jobs:
           export IPHONE_VER=9.3
           export NO_PRECOMPILED_HEADERS=1
 
-          # Compila C++ y si hxcpp usa llvm-ar directamente (o crea .a con otro nombre), lo localiza automáticamente
           (cd export/release/ios/PsychEngine/haxe && make -f makefile build-haxe-armv7 CONFIG=Release || true)
 
           PROJ_DIR="export/release/ios/PsychEngine"
-          find "$PROJ_DIR" -name "*.a" -ls
           LIB_A=$(find "$PROJ_DIR/haxe/build" -name "*.a" | head -n 1)
           if [ -z "$LIB_A" ]; then
-            echo "Creando archivo estático .a desde los .o compilados..."
             llvm-ar rcs "$PROJ_DIR/lib/armv7/libApplicationMain.a" $(find "$PROJ_DIR/haxe/build" -name "*.o")
             LIB_A="$PROJ_DIR/lib/armv7/libApplicationMain.a"
           fi
-          echo "Librería lista: $LIB_A"
 
           mkdir -p Payload/PsychEngine.app
-          clang++ -target armv7-apple-ios9.0 -fuse-ld=lld -isysroot "$SDK" -I"$SDK/usr/include/c++/v1" -miphoneos-version-min=9.0 \
-            -ObjC -all_load \
-            "$PROJ_DIR/Classes/Main.mm" "$LIB_A" \
+          clang++ -target armv7-apple-ios9.0 -fuse-ld=lld -isysroot "$SDK" \
+            -I"$SDK/usr/include/c++/v1" -I"$SDK/usr/include/c++/4.2.1" -I"$SDK/usr/include" \
+            -miphoneos-version-min=9.0 -ObjC -all_load \
+            -x objective-c++ "$PROJ_DIR/Classes/Main.mm" -x none \
+            "$LIB_A" "$PROJ_DIR/lib/armv7/liblime.a" \
             -F"$SDK/System/Library/Frameworks" \
             -framework UIKit -framework Foundation -framework CoreGraphics -framework QuartzCore \
             -framework OpenGLES -framework OpenAL -framework AudioToolbox -framework AVFoundation \
