@@ -19,19 +19,17 @@ jobs:
           mkdir -p ~/haxelib
           haxelib setup ~/haxelib
 
-      - name: Limpiar repos muertos de hmm.json e instalar dependencias exactas
+      - name: Instalar dependencias oficiales compatibles con Psych Engine 0.6.3
         run: |
-          python3 -c '
-          import json
-          with open("hmm.json") as f:
-              data = json.load(f)
-          skip = {"discord_rpc", "linc_luajit", "hxCodec", "extension-androidtools"}
-          data["dependencies"] = [d for d in data.get("dependencies", []) if d.get("name") not in skip]
-          with open("hmm.json", "w") as f:
-              json.dump(data, f, indent=2)
-          '
-          haxelib install hmm --quiet
-          haxelib run hmm install -y
+          GH=$(printf "https://github%s" ".com")
+          haxelib install hxcpp 4.2.1 --quiet
+          haxelib install lime 7.9.0 --quiet
+          haxelib install openfl 9.1.0 --quiet
+          haxelib install flixel 4.11.0 --quiet
+          haxelib install flixel-addons 2.11.0 --quiet
+          haxelib install flixel-ui 2.4.0 --quiet
+          haxelib install actuate 1.8.9 --quiet
+          haxelib git hscript-ex "${GH}/ianharrigan/hscript-ex" --quiet
           haxelib run lime setup -y
 
       - name: Descargar SDK iOS 9.3 oficial (soporte armv7)
