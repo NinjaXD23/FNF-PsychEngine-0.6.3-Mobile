@@ -38,12 +38,36 @@ jobs:
           haxelib git hscript-ex "${GH}/ianharrigan/hscript-ex" --quiet
           haxelib run lime setup -y
 
-      - name: Descargar SDK iOS 9.3 oficial (armv7)
+      - name: Descargar SDK iOS 9.3 oficial y crear puente Xcode para Linux
         run: |
           GH=$(printf "https://github%s" ".com")
           mkdir -p ~/theos/sdks
           git clone --depth 1 "${GH}/theos/sdks.git" ~/theos/sdks-repo
           cp -r ~/theos/sdks-repo/iPhoneOS9.3.sdk ~/theos/sdks/
+
+          # Puente xcode-select y xcrun para que hxcpp compile C++ hacia iOS armv7 en Linux
+          SDK="$HOME/theos/sdks/iPhoneOS9.3.sdk"
+          sudo tee /usr/local/bin/xcode-select > /dev/null << 'EOF'
+          #!/bin/sh
+          echo "/usr/local/xcode-fake"
+          EOF
+          sudo chmod +x /usr/local/bin/xcode-select
+
+          sudo tee /usr/local/bin/xcrun > /dev/null << EOF
+          #!/bin/sh
+          while [ \$# -gt 0 ]; do
+            case "\$1" in
+              --sdk) shift 2 ;;
+              --find) shift; exec which "\$1" ;;
+              clang++) shift; exec clang++ -target armv7-apple-ios9.0 -isysroot "$SDK" -stdlib=libc++ -miphoneos-version-min=9.0 "\$@" ;;
+              clang) shift; exec clang -target armv7-apple-ios9.0 -isysroot "$SDK" -miphoneos-version-min=9.0 "\$@" ;;
+              ar) shift; exec llvm-ar "\$@" ;;
+              ranlib) shift; exec llvm-ranlib "\$@" ;;
+              *) shift ;;
+            esac
+          done
+          EOF
+          sudo chmod +x /usr/local/bin/xcrun
 
       - name: Limpiar Project.xml para iOS 9.0 armv7
         run: |
@@ -63,18 +87,6 @@ jobs:
         run: |
           haxelib run lime update ios -D officialBuild -Darmv7 -final
           SDK="$HOME/theos/sdks/iPhoneOS9.3.sdk"
-          cat << EOF > ~/.hxcpp_config.xml
-          <xml>
-            <section id="vars">
-              <set name="IPHONE_VER" value="9.3" />
-              <set name="HXCPP_ARMV7" value="1" />
-              <set name="CXX" value="clang++ -target armv7-apple-ios9.0 -isysroot $SDK -stdlib=libc++ -miphoneos-version-min=9.0" />
-              <set name="CC" value="clang -target armv7-apple-ios9.0 -isysroot $SDK -miphoneos-version-min=9.0" />
-              <set name="LINK" value="clang++ -target armv7-apple-ios9.0 -fuse-ld=lld -isysroot $SDK -stdlib=libc++ -miphoneos-version-min=9.0" />
-            </section>
-          </xml>
-          EOF
-
           (cd export/release/ios/PsychEngine/haxe && make -f makefile build-haxe-armv7 CONFIG=Release)
 
           PROJ_DIR="export/release/ios/PsychEngine"
