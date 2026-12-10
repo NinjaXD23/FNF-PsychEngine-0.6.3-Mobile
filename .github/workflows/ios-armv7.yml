@@ -28,7 +28,6 @@ jobs:
         run: |
           GH=$(printf "https://github%s" ".com")
           git clone --depth 1 "${GH}/theos/sdks.git" /tmp/sdks-repo
-          # Habilita arquitectura armv7 en todos los .tbd de iPhoneOS9.3.sdk
           find /tmp/sdks-repo/iPhoneOS9.3.sdk -name "*.tbd" -exec sed -i 's/i386, x86_64/armv7, armv7s, arm64/g' {} +
           find /tmp/sdks-repo/iPhoneOS9.3.sdk -name "*.tbd" -exec sed -i 's/ios-simulator/ios/g' {} +
           tar -cJf /tmp/iPhoneOS9.3.sdk.tar.xz -C /tmp/sdks-repo iPhoneOS9.3.sdk
@@ -115,7 +114,7 @@ jobs:
           fi
 
           mkdir -p Payload/PsychEngine.app
-          clang++ -target armv7-apple-ios9.0 -B/usr/local/ios-cctools/bin \
+          clang++ -target armv7-apple-ios9.0 -fuse-ld=/usr/local/ios-cctools/bin/arm-apple-darwin11-ld \
             -isysroot "$SDK" \
             -I"$SDK/usr/include/c++/v1" -I"$SDK/usr/include/c++/4.2.1" -I"$SDK/usr/include" \
             -miphoneos-version-min=9.0 -ObjC -all_load \
