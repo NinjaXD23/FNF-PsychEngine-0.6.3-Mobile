@@ -19,8 +19,17 @@ jobs:
           mkdir -p ~/haxelib
           haxelib setup ~/haxelib
 
-      - name: Instalar dependencias exactas desde hmm.json
+      - name: Limpiar repos muertos de hmm.json e instalar dependencias exactas
         run: |
+          python3 -c '
+          import json
+          with open("hmm.json") as f:
+              data = json.load(f)
+          skip = {"discord_rpc", "linc_luajit", "hxCodec", "extension-androidtools"}
+          data["dependencies"] = [d for d in data.get("dependencies", []) if d.get("name") not in skip]
+          with open("hmm.json", "w") as f:
+              json.dump(data, f, indent=2)
+          '
           haxelib install hmm --quiet
           haxelib run hmm install -y
           haxelib run lime setup -y
@@ -32,7 +41,7 @@ jobs:
           git clone --depth 1 "${GH}/theos/sdks.git" ~/theos/sdks-repo
           cp -r ~/theos/sdks-repo/iPhoneOS9.3.sdk ~/theos/sdks/
 
-      - name: Limpiar Project.xml y adaptar rutas/macros para iOS 9.0 armv7
+      - name: Limpiar Project.xml y proteger sys.thread en macros
         run: |
           sed -i '/VIDEOS_ALLOWED/d' Project.xml
           sed -i '/LUA_ALLOWED/d' Project.xml
@@ -45,7 +54,6 @@ jobs:
           else
             sed -i 's|<app |<ios deployment="9.0" binaries="armv7" />\n  <app |' Project.xml
           fi
-          # Protege sys.thread.Deque durante la fase de macros de lime update
           find source -name "*.hx" -exec sed -i 's|^import sys\.thread\.Deque;|#if !macro\nimport sys.thread.Deque;\n#end|g' {} +
 
       - name: Generar y compilar C++ de Haxe para iOS armv7
