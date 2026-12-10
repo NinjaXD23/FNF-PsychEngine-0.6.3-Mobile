@@ -16,7 +16,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y haxe neko clang lld llvm zip unzip xz-utils git
-          sudo sed -i 's/#error/\/\/#error/g' /usr/share/haxe/std/sys/thread/Deque.hx
+          sudo sed -i 's/#error/\/\/#error/g' /usr/share/haxe/std/sys/thread/*.hx
           mkdir -p ~/haxelib
           haxelib setup ~/haxelib
 
