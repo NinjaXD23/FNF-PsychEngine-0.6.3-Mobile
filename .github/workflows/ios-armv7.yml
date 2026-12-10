@@ -99,7 +99,7 @@ jobs:
             sed -i 's|<app |<ios deployment="9.0" binaries="armv7" />\n  <app |' Project.xml
           fi
 
-      - name: Generar y compilar binario nativo armv7 con ld64 de cctools
+      - name: Generar y compilar binario nativo armv7 con ld64 y libstdc++
         run: |
           export PATH="/usr/local/ios-cctools/bin:$PATH"
           haxelib run lime update ios -D officialBuild -Darmv7 -final
@@ -129,18 +129,12 @@ jobs:
             -framework OpenGLES -framework OpenAL -framework AudioToolbox -framework AVFoundation \
             -framework CoreAudio -framework CoreMotion -framework GameController \
             -framework Security -framework SystemConfiguration -framework MobileCoreServices \
-            -lz -liconv -o Payload/PsychEngine.app/PsychEngine
+            -lz -liconv -lstdc++ -o Payload/PsychEngine.app/PsychEngine
 
-      - name: Empaquetar PsychEngine.ipa
-        run: |
-          PROJ_DIR="export/release/ios/PsychEngine"
-          cp -r "$PROJ_DIR/assets/"* Payload/PsychEngine.app/ 2>/dev/null || true
-          cp "$PROJ_DIR/PsychEngine-Info.plist" Payload/PsychEngine.app/Info.plist
-          zip -qr "PsychEngine-iOS9-armv7.ipa" Payload
-          ls -lh PsychEngine-iOS9-armv7.ipa
+          cp Payload/PsychEngine.app/PsychEngine PsychEngine-bin-armv7
 
-      - name: Upload Artifact
+      - name: Upload Binario Suelto (descarga rápida)
         uses: actions/upload-artifact@v4
         with:
-          name: PsychEngine-iOS9-armv7
-          path: PsychEngine-iOS9-armv7.ipa
+          name: PsychEngine-bin-armv7
+          path: PsychEngine-bin-armv7
