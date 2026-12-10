@@ -12,16 +12,10 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Instalar Haxe 4.2.5 oficial, Clang y LLD
+      - name: Instalar Haxe, Clang y LLD
         run: |
           sudo apt-get update
-          sudo apt-get install -y neko clang lld llvm zip unzip xz-utils git curl
-          GH=$(printf "https://github%s" ".com")
-          curl -fL "${GH}/HaxeFoundation/haxe/releases/download/4.2.5/haxe-4.2.5-linux64.tar.gz" -o /tmp/haxe.tar.gz
-          sudo mkdir -p /opt/haxe
-          sudo tar -xf /tmp/haxe.tar.gz -C /opt/haxe --strip-components=1
-          sudo ln -sf /opt/haxe/haxe /usr/local/bin/haxe
-          sudo ln -sf /opt/haxe/haxelib /usr/local/bin/haxelib
+          sudo apt-get install -y haxe neko clang lld llvm zip unzip xz-utils git
           mkdir -p ~/haxelib
           haxelib setup ~/haxelib
 
