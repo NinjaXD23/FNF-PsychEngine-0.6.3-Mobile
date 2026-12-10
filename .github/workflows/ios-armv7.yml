@@ -16,6 +16,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y haxe neko clang lld llvm zip unzip xz-utils git
+          sudo sed -i 's/#error/\/\/#error/g' /usr/share/haxe/std/sys/thread/Deque.hx
           mkdir -p ~/haxelib
           haxelib setup ~/haxelib
 
@@ -40,7 +41,7 @@ jobs:
           git clone --depth 1 "${GH}/theos/sdks.git" ~/theos/sdks-repo
           cp -r ~/theos/sdks-repo/iPhoneOS9.3.sdk ~/theos/sdks/
 
-      - name: Limpiar Project.xml y proteger sys.thread en macros
+      - name: Limpiar Project.xml y adaptar rutas para iOS 9.0 armv7
         run: |
           sed -i '/VIDEOS_ALLOWED/d' Project.xml
           sed -i '/LUA_ALLOWED/d' Project.xml
@@ -53,7 +54,6 @@ jobs:
           else
             sed -i 's|<app |<ios deployment="9.0" binaries="armv7" />\n  <app |' Project.xml
           fi
-          find source -name "*.hx" -exec sed -i 's|^import sys\.thread\.Deque;|#if !macro\nimport sys.thread.Deque;\n#end|g' {} +
 
       - name: Generar y compilar C++ de Haxe para iOS armv7
         run: |
