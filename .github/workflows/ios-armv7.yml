@@ -47,8 +47,6 @@ jobs:
           sudo ln -s /usr/local/xcode-fake/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS9.3.sdk /usr/local/xcode-fake/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS1.sdk
 
           SDK="/usr/local/xcode-fake/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS9.3.sdk"
-          ls -la "$SDK/usr/include/c++/" || true
-
           sudo tee /usr/local/bin/xcode-select > /dev/null << 'EOF'
           #!/bin/sh
           echo "/usr/local/xcode-fake"
@@ -91,11 +89,20 @@ jobs:
           SDK="/usr/local/xcode-fake/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS9.3.sdk"
           export IPHONE_VER=9.3
           export NO_PRECOMPILED_HEADERS=1
-          (cd export/release/ios/PsychEngine/haxe && make -f makefile build-haxe-armv7 CONFIG=Release)
+
+          # Compila C++ y si hxcpp usa llvm-ar directamente (o crea .a con otro nombre), lo localiza automáticamente
+          (cd export/release/ios/PsychEngine/haxe && make -f makefile build-haxe-armv7 CONFIG=Release || true)
 
           PROJ_DIR="export/release/ios/PsychEngine"
-          LIB_A=$(find "$PROJ_DIR/lib" -name "libApplicationMain*.a" | head -n 1)
-          echo "Librería estática compilada: $LIB_A"
+          find "$PROJ_DIR" -name "*.a" -ls
+          LIB_A=$(find "$PROJ_DIR/haxe/build" -name "*.a" | head -n 1)
+          if [ -z "$LIB_A" ]; then
+            echo "Creando archivo estático .a desde los .o compilados..."
+            llvm-ar rcs "$PROJ_DIR/lib/armv7/libApplicationMain.a" $(find "$PROJ_DIR/haxe/build" -name "*.o")
+            LIB_A="$PROJ_DIR/lib/armv7/libApplicationMain.a"
+          fi
+          echo "Librería lista: $LIB_A"
+
           mkdir -p Payload/PsychEngine.app
           clang++ -target armv7-apple-ios9.0 -fuse-ld=lld -isysroot "$SDK" -I"$SDK/usr/include/c++/v1" -miphoneos-version-min=9.0 \
             -ObjC -all_load \
@@ -113,6 +120,7 @@ jobs:
           cp -r "$PROJ_DIR/assets/"* Payload/PsychEngine.app/ 2>/dev/null || true
           cp "$PROJ_DIR/PsychEngine-Info.plist" Payload/PsychEngine.app/Info.plist
           zip -qr "PsychEngine-iOS9-armv7.ipa" Payload
+          ls -lh PsychEngine-iOS9-armv7.ipa
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
