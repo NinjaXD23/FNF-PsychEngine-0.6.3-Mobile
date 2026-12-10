@@ -1,31 +1,34 @@
-name: Build Psych Engine 0.6.3 iOS 9.3.5 (LLVM/Clang armv7)
+name: Build Psych Engine 0.6.3 iOS 9.3.5 (armv7)
 
 on:
   workflow_dispatch:
 
 jobs:
-  build-ios-linux:
+  iOS-armv7:
     runs-on: ubuntu-latest
     steps:
-      - name: Clonar repositorio
+      - name: Checkout
         uses: actions/checkout@v4
         with:
           submodules: recursive
 
-      - name: Instalar Haxe, Clang, LLD y cabeceras OpenGL/AL para Lime
+      - name: Setup Haxe 4.2.4
+        uses: krdlab/setup-haxe@master
+        with:
+          haxe-version: 4.2.4
+
+      - name: Instalar Clang, LLD y herramientas
         run: |
           sudo apt-get update
-          sudo apt-get install -y haxe neko clang lld llvm zip unzip xz-utils git g++ libgl1-mesa-dev libglu1-mesa-dev libopenal-dev libx11-dev libxext-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev
-          sudo sed -i 's/#error/\/\/#error/g' /usr/share/haxe/std/sys/thread/*.hx
-          mkdir -p ~/haxelib
+          sudo apt-get install -y clang lld llvm zip unzip xz-utils git
           haxelib setup ~/haxelib
 
-      - name: Instalar dependencias y compilar host lime.ndll en Linux
+      - name: Instalar librerías compatibles con Haxe 4.2.4
         run: |
           GH=$(printf "https://github%s" ".com")
-          haxelib install hxcpp 4.3.2 --quiet
-          haxelib install lime 8.1.3 --quiet
-          haxelib install openfl 9.3.3 --quiet
+          haxelib install hxcpp 4.2.1 --quiet
+          haxelib install lime 8.0.1 --quiet
+          haxelib install openfl 9.2.1 --quiet
           haxelib install flixel 4.11.0 --quiet
           haxelib install flixel-addons 2.11.0 --quiet
           haxelib install flixel-ui 2.4.0 --quiet
@@ -33,16 +36,15 @@ jobs:
           haxelib install hscript 2.4.0 --quiet
           haxelib git hscript-ex "${GH}/ianharrigan/hscript-ex" --quiet
           haxelib run lime setup -y
-          haxelib run lime rebuild linux -release
 
-      - name: Descargar SDK iOS 9.3 oficial (soporte armv7)
+      - name: Descargar SDK iOS 9.3 oficial (armv7)
         run: |
           GH=$(printf "https://github%s" ".com")
           mkdir -p ~/theos/sdks
           git clone --depth 1 "${GH}/theos/sdks.git" ~/theos/sdks-repo
           cp -r ~/theos/sdks-repo/iPhoneOS9.3.sdk ~/theos/sdks/
 
-      - name: Limpiar Project.xml y adaptar rutas para iOS 9.0 armv7
+      - name: Limpiar Project.xml para iOS 9.0 armv7
         run: |
           sed -i '/VIDEOS_ALLOWED/d' Project.xml
           sed -i '/LUA_ALLOWED/d' Project.xml
@@ -56,9 +58,9 @@ jobs:
             sed -i 's|<app |<ios deployment="9.0" binaries="armv7" />\n  <app |' Project.xml
           fi
 
-      - name: Generar y compilar C++ de Haxe para iOS armv7
+      - name: Generar y compilar binario nativo armv7
         run: |
-          haxelib run lime update ios -Darmv7 -Dno-deprecation-warnings -final
+          haxelib run lime update ios -D officialBuild -Darmv7 -final
           SDK="$HOME/theos/sdks/iPhoneOS9.3.sdk"
           cat << EOF > ~/.hxcpp_config.xml
           <xml>
@@ -76,7 +78,6 @@ jobs:
 
           PROJ_DIR="export/release/ios/PsychEngine"
           LIB_A=$(find "$PROJ_DIR/lib" -name "libApplicationMain*.a" | head -n 1)
-          echo "Librería estática compilada: $LIB_A"
           mkdir -p Payload/PsychEngine.app
           clang++ -target armv7-apple-ios9.0 -fuse-ld=lld -isysroot "$SDK" -stdlib=libc++ -miphoneos-version-min=9.0 \
             -ObjC -all_load \
@@ -88,16 +89,15 @@ jobs:
             -framework Security -framework SystemConfiguration -framework MobileCoreServices \
             -lz -liconv -o Payload/PsychEngine.app/PsychEngine
 
-      - name: Empaquetar .ipa sin firma para iPad 2 (iOS 9.3.5)
+      - name: Empaquetar PsychEngine.ipa
         run: |
           PROJ_DIR="export/release/ios/PsychEngine"
           cp -r "$PROJ_DIR/assets/"* Payload/PsychEngine.app/ 2>/dev/null || true
           cp "$PROJ_DIR/PsychEngine-Info.plist" Payload/PsychEngine.app/Info.plist
-          zip -qr "PsychEngine063_iOS9_armv7.ipa" Payload
-          ls -lh PsychEngine063_iOS9_armv7.ipa
+          zip -qr "PsychEngine-iOS9-armv7.ipa" Payload
 
-      - name: Subir artifact .ipa
+      - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PsychEngine063-iOS9-armv7
-          path: PsychEngine063_iOS9_armv7.ipa
+          name: PsychEngine-iOS9-armv7
+          path: PsychEngine-iOS9-armv7.ipa
