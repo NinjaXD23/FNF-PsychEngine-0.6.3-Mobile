@@ -12,10 +12,16 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Instalar Haxe, Clang y LLD
+      - name: Instalar Haxe 4.2.5 oficial, Clang y LLD
         run: |
           sudo apt-get update
-          sudo apt-get install -y haxe neko clang lld llvm zip unzip xz-utils git
+          sudo apt-get install -y neko clang lld llvm zip unzip xz-utils git curl
+          GH=$(printf "https://github%s" ".com")
+          curl -fL "${GH}/HaxeFoundation/haxe/releases/download/4.2.5/haxe-4.2.5-linux64.tar.gz" -o /tmp/haxe.tar.gz
+          sudo mkdir -p /opt/haxe
+          sudo tar -xf /tmp/haxe.tar.gz -C /opt/haxe --strip-components=1
+          sudo ln -sf /opt/haxe/haxe /usr/local/bin/haxe
+          sudo ln -sf /opt/haxe/haxelib /usr/local/bin/haxelib
           mkdir -p ~/haxelib
           haxelib setup ~/haxelib
 
@@ -56,7 +62,7 @@ jobs:
 
       - name: Generar y compilar C++ de Haxe para iOS armv7
         run: |
-          haxelib run lime update ios -Darmv7 -Dno-deprecation-warnings -final
+          haxelib run lime update ios -Dcpp -Darmv7 -Dno-deprecation-warnings -final
           SDK="$HOME/theos/sdks/iPhoneOS9.3.sdk"
           cat << EOF > ~/.hxcpp_config.xml
           <xml>
@@ -70,10 +76,8 @@ jobs:
           </xml>
           EOF
 
-          # Entra a la carpeta haxe generada por Lime donde vive ApplicationMain.hx y Build.hxml
           (cd export/release/ios/PsychEngine/haxe && haxe Build.hxml -D iphoneos -D armv7 -D HXCPP_ARMV7 -D final)
 
-          # Compila Main.mm y enlaza contra libApplicationMain.a + frameworks de iOS 9.3
           PROJ_DIR="export/release/ios/PsychEngine"
           LIB_A=$(find "$PROJ_DIR/lib" -name "libApplicationMain*.a" | head -n 1)
           echo "Librería estática compilada: $LIB_A"
@@ -84,7 +88,7 @@ jobs:
             -F"$SDK/System/Library/Frameworks" \
             -framework UIKit -framework Foundation -framework CoreGraphics -framework QuartzCore \
             -framework OpenGLES -framework OpenAL -framework AudioToolbox -framework AVFoundation \
-            -framework CoreAudio -framework CoreMedia -framework CoreMotion -framework GameController \
+            -framework CoreAudio -framework CoreMotion -framework GameController \
             -framework Security -framework SystemConfiguration -framework MobileCoreServices \
             -lz -liconv -o Payload/PsychEngine.app/PsychEngine
 
