@@ -20,16 +20,16 @@ jobs:
           mkdir -p ~/haxelib
           haxelib setup ~/haxelib
 
-      - name: Instalar dependencias oficiales compatibles con Psych Engine 0.6.3
+      - name: Instalar dependencias compatibles (Lime 8.0.1 + OpenFL 9.2.1)
         run: |
           GH=$(printf "https://github%s" ".com")
-          haxelib install hxcpp 4.2.1 --quiet
-          haxelib install lime 7.9.0 --quiet
-          haxelib install openfl 9.1.0 --quiet
+          haxelib install hxcpp 4.3.2 --quiet
+          haxelib install lime 8.0.1 --quiet
+          haxelib install openfl 9.2.1 --quiet
           haxelib install flixel 4.11.0 --quiet
           haxelib install flixel-addons 2.11.0 --quiet
           haxelib install flixel-ui 2.4.0 --quiet
-          haxelib install actuate 1.8.9 --quiet
+          haxelib install actuate 1.9.0 --quiet
           haxelib install hscript 2.4.0 --quiet
           haxelib git hscript-ex "${GH}/ianharrigan/hscript-ex" --quiet
           haxelib run lime setup -y
