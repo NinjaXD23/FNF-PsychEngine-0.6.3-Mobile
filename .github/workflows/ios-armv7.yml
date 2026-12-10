@@ -19,18 +19,10 @@ jobs:
           mkdir -p ~/haxelib
           haxelib setup ~/haxelib
 
-      - name: Instalar dependencias de Psych Engine 0.6.3
+      - name: Instalar dependencias exactas desde hmm.json
         run: |
-          GH=$(printf "https://github%s" ".com")
-          haxelib install lime 8.0.1 --quiet
-          haxelib install openfl 9.2.1 --quiet
-          haxelib install flixel 4.11.0 --quiet
-          haxelib install flixel-addons 2.11.0 --quiet
-          haxelib install flixel-ui 2.4.0 --quiet
-          haxelib install hxcpp 4.3.2 --quiet
-          haxelib install actuate 1.9.0 --quiet
-          haxelib install hscript 2.4.0 --quiet
-          haxelib git hscript-ex "${GH}/ianharrigan/hscript-ex" --quiet
+          haxelib install hmm --quiet
+          haxelib run hmm install -y
           haxelib run lime setup -y
 
       - name: Descargar SDK iOS 9.3 oficial (soporte armv7)
@@ -40,7 +32,7 @@ jobs:
           git clone --depth 1 "${GH}/theos/sdks.git" ~/theos/sdks-repo
           cp -r ~/theos/sdks-repo/iPhoneOS9.3.sdk ~/theos/sdks/
 
-      - name: Limpiar Project.xml y proteger sys.thread en macros
+      - name: Limpiar Project.xml y adaptar rutas/macros para iOS 9.0 armv7
         run: |
           sed -i '/VIDEOS_ALLOWED/d' Project.xml
           sed -i '/LUA_ALLOWED/d' Project.xml
@@ -53,7 +45,7 @@ jobs:
           else
             sed -i 's|<app |<ios deployment="9.0" binaries="armv7" />\n  <app |' Project.xml
           fi
-          # Evita que sys.thread.Deque falle durante la fase de macros de lime update
+          # Protege sys.thread.Deque durante la fase de macros de lime update
           find source -name "*.hx" -exec sed -i 's|^import sys\.thread\.Deque;|#if !macro\nimport sys.thread.Deque;\n#end|g' {} +
 
       - name: Generar y compilar C++ de Haxe para iOS armv7
