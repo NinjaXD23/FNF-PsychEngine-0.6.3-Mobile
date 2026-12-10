@@ -40,7 +40,7 @@ jobs:
           git clone --depth 1 "${GH}/theos/sdks.git" ~/theos/sdks-repo
           cp -r ~/theos/sdks-repo/iPhoneOS9.3.sdk ~/theos/sdks/
 
-      - name: Limpiar Project.xml para iOS 9.0 armv7
+      - name: Limpiar Project.xml y proteger sys.thread en macros
         run: |
           sed -i '/VIDEOS_ALLOWED/d' Project.xml
           sed -i '/LUA_ALLOWED/d' Project.xml
@@ -48,12 +48,13 @@ jobs:
           sed -i '/linc_luajit/d' Project.xml
           sed -i '/discord_rpc/d' Project.xml
           sed -i '/extension-androidtools/d' Project.xml
-          sed -i 's|<app |<haxedef name="target.threaded" />\n  <app |' Project.xml
           if grep -q "<ios" Project.xml; then
             sed -i 's/deployment="[^"]*"/deployment="9.0"/g' Project.xml
           else
             sed -i 's|<app |<ios deployment="9.0" binaries="armv7" />\n  <app |' Project.xml
           fi
+          # Evita que sys.thread.Deque falle durante la fase de macros de lime update
+          find source -name "*.hx" -exec sed -i 's|^import sys\.thread\.Deque;|#if !macro\nimport sys.thread.Deque;\n#end|g' {} +
 
       - name: Generar y compilar C++ de Haxe para iOS armv7
         run: |
