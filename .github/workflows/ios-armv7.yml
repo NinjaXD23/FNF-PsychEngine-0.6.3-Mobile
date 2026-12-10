@@ -17,21 +17,24 @@ jobs:
         with:
           haxe-version: 4.2.4
 
-      - name: Instalar Clang, herramientas y dependencias de cctools (ld64 armv7)
+      - name: Instalar Clang y herramientas base
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang llvm zip unzip xz-utils git make autoconf automake libtool pkg-config libssl-dev zlib1g-dev libblocksruntime-dev libdispatch0 uuid-dev
-          sudo ln -sf /usr/lib/x86_64-linux-gnu/libdispatch.so.0 /usr/lib/x86_64-linux-gnu/libdispatch.so
+          sudo apt-get install -y clang llvm zip unzip xz-utils git make autoconf automake libtool pkg-config libssl-dev zlib1g-dev libblocksruntime-dev uuid-dev
           sed -i 's/#error/\/\/#error/g' /opt/hostedtoolcache/haxe/4.2.4/x64/std/sys/thread/*.hx
           haxelib setup ~/haxelib
 
-      - name: Compilar enlazador ld64 con soporte armv7 (cctools-port)
+      - name: Descargar SDK iOS 9.3 y compilar toolchain armv7 con script oficial de cctools-port
         run: |
           GH=$(printf "https://github%s" ".com")
+          git clone --depth 1 "${GH}/theos/sdks.git" /tmp/sdks-repo
+          tar -cJf /tmp/iPhoneOS9.3.sdk.tar.xz -C /tmp/sdks-repo iPhoneOS9.3.sdk
+
           git clone --depth 1 "${GH}/tpoechtrager/cctools-port.git" /tmp/cctools-port
-          cd /tmp/cctools-port/cctools
-          ./configure --prefix=/usr/local/ios-cctools --target=arm-apple-darwin11 --disable-lto-support
-          make -j$(nproc) && sudo make install
+          cd /tmp/cctools-port/usage_examples/ios_toolchain
+          ./build.sh /tmp/iPhoneOS9.3.sdk.tar.xz armv7
+          sudo mkdir -p /usr/local/ios-cctools
+          sudo cp -r target/* /usr/local/ios-cctools/
           /usr/local/ios-cctools/bin/arm-apple-darwin11-ld -v
 
       - name: Instalar librerías compatibles con Haxe 4.2.4
@@ -48,11 +51,9 @@ jobs:
           haxelib git hscript-ex "${GH}/ianharrigan/hscript-ex" --quiet
           haxelib run lime setup -y
 
-      - name: Descargar SDK iOS 9.3 oficial y montar estructura Xcode para hxcpp
+      - name: Montar estructura Xcode para hxcpp
         run: |
-          GH=$(printf "https://github%s" ".com")
           sudo mkdir -p /usr/local/xcode-fake/Platforms/iPhoneOS.platform/Developer/SDKs
-          git clone --depth 1 "${GH}/theos/sdks.git" /tmp/sdks-repo
           sudo cp -r /tmp/sdks-repo/iPhoneOS9.3.sdk /usr/local/xcode-fake/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS9.3.sdk
           sudo ln -s /usr/local/xcode-fake/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS9.3.sdk /usr/local/xcode-fake/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS1.sdk
 
