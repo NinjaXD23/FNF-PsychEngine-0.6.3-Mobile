@@ -75,9 +75,7 @@ jobs:
           </xml>
           EOF
 
-          # Usa el makefile generado por Lime que ya incluye lime_cffi, lime_opengl, lime_openal y todas las macros
-          cat export/release/ios/PsychEngine/haxe/makefile
-          (cd export/release/ios/PsychEngine/haxe && make -f makefile armv7)
+          (cd export/release/ios/PsychEngine/haxe && make -f makefile build-haxe-armv7 CONFIG=Release)
 
           PROJ_DIR="export/release/ios/PsychEngine"
           LIB_A=$(find "$PROJ_DIR/lib" -name "libApplicationMain*.a" | head -n 1)
