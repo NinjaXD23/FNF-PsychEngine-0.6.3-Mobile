@@ -48,6 +48,7 @@ jobs:
           sed -i '/linc_luajit/d' Project.xml
           sed -i '/discord_rpc/d' Project.xml
           sed -i '/extension-androidtools/d' Project.xml
+          sed -i 's|<app |<haxedef name="target.threaded" />\n  <app |' Project.xml
           if grep -q "<ios" Project.xml; then
             sed -i 's/deployment="[^"]*"/deployment="9.0"/g' Project.xml
           else
