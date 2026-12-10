@@ -47,6 +47,8 @@ jobs:
           sudo ln -s /usr/local/xcode-fake/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS9.3.sdk /usr/local/xcode-fake/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS1.sdk
 
           SDK="/usr/local/xcode-fake/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS9.3.sdk"
+          ls -la "$SDK/usr/include/c++/" || true
+
           sudo tee /usr/local/bin/xcode-select > /dev/null << 'EOF'
           #!/bin/sh
           echo "/usr/local/xcode-fake"
@@ -59,8 +61,8 @@ jobs:
             case "\$1" in
               --sdk) shift 2 ;;
               --find) shift; exec which "\$1" ;;
-              clang++) shift; exec clang++ -target armv7-apple-ios9.0 -isysroot "$SDK" -stdlib=libc++ -miphoneos-version-min=9.0 "\$@" ;;
-              clang) shift; exec clang -target armv7-apple-ios9.0 -isysroot "$SDK" -miphoneos-version-min=9.0 "\$@" ;;
+              clang++) shift; exec clang++ -target armv7-apple-ios9.0 -isysroot "$SDK" -I"$SDK/usr/include/c++/v1" -I"$SDK/usr/include/c++/4.2.1" -I"$SDK/usr/include" -miphoneos-version-min=9.0 -Wno-unused-command-line-argument "\$@" ;;
+              clang) shift; exec clang -target armv7-apple-ios9.0 -isysroot "$SDK" -I"$SDK/usr/include" -miphoneos-version-min=9.0 -Wno-unused-command-line-argument "\$@" ;;
               ar) shift; exec llvm-ar "\$@" ;;
               ranlib) shift; exec llvm-ranlib "\$@" ;;
               *) shift ;;
@@ -95,7 +97,7 @@ jobs:
           LIB_A=$(find "$PROJ_DIR/lib" -name "libApplicationMain*.a" | head -n 1)
           echo "Librería estática compilada: $LIB_A"
           mkdir -p Payload/PsychEngine.app
-          clang++ -target armv7-apple-ios9.0 -fuse-ld=lld -isysroot "$SDK" -stdlib=libc++ -miphoneos-version-min=9.0 \
+          clang++ -target armv7-apple-ios9.0 -fuse-ld=lld -isysroot "$SDK" -I"$SDK/usr/include/c++/v1" -miphoneos-version-min=9.0 \
             -ObjC -all_load \
             "$PROJ_DIR/Classes/Main.mm" "$LIB_A" \
             -F"$SDK/System/Library/Frameworks" \
