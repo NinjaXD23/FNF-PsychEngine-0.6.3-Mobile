@@ -38,15 +38,15 @@ jobs:
           haxelib git hscript-ex "${GH}/ianharrigan/hscript-ex" --quiet
           haxelib run lime setup -y
 
-      - name: Descargar SDK iOS 9.3 oficial y crear puente Xcode para Linux
+      - name: Descargar SDK iOS 9.3 oficial y montar estructura Xcode para hxcpp
         run: |
           GH=$(printf "https://github%s" ".com")
-          mkdir -p ~/theos/sdks
-          git clone --depth 1 "${GH}/theos/sdks.git" ~/theos/sdks-repo
-          cp -r ~/theos/sdks-repo/iPhoneOS9.3.sdk ~/theos/sdks/
+          sudo mkdir -p /usr/local/xcode-fake/Platforms/iPhoneOS.platform/Developer/SDKs
+          git clone --depth 1 "${GH}/theos/sdks.git" /tmp/sdks-repo
+          sudo cp -r /tmp/sdks-repo/iPhoneOS9.3.sdk /usr/local/xcode-fake/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS9.3.sdk
+          sudo ln -s /usr/local/xcode-fake/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS9.3.sdk /usr/local/xcode-fake/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS1.sdk
 
-          # Puente xcode-select y xcrun para que hxcpp compile C++ hacia iOS armv7 en Linux
-          SDK="$HOME/theos/sdks/iPhoneOS9.3.sdk"
+          SDK="/usr/local/xcode-fake/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS9.3.sdk"
           sudo tee /usr/local/bin/xcode-select > /dev/null << 'EOF'
           #!/bin/sh
           echo "/usr/local/xcode-fake"
@@ -86,7 +86,9 @@ jobs:
       - name: Generar y compilar binario nativo armv7 con makefile de Lime
         run: |
           haxelib run lime update ios -D officialBuild -Darmv7 -final
-          SDK="$HOME/theos/sdks/iPhoneOS9.3.sdk"
+          SDK="/usr/local/xcode-fake/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS9.3.sdk"
+          export IPHONE_VER=9.3
+          export NO_PRECOMPILED_HEADERS=1
           (cd export/release/ios/PsychEngine/haxe && make -f makefile build-haxe-armv7 CONFIG=Release)
 
           PROJ_DIR="export/release/ios/PsychEngine"
